@@ -1,134 +1,150 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Zap, Mail, BarChart3, Upload, Settings, ShieldCheck, UserCheck, ArrowRight, Activity, Clock } from 'lucide-react';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Upload,
+  Settings,
+  Zap,
+  UserCheck,
+  ListChecks,
+  ShieldCheck,
+  FlaskConical
+} from 'lucide-react';
 import { TypewriterEffectSmooth } from '@/components/ui/typewriter-effect';
 import { WavePath } from '@/components/ui/wave-path';
 import TrueFocus from '@/components/ui/TrueFocus';
 import LogoLoop from '@/components/ui/LogoLoop';
 import { AnimatedText } from '@/components/ui/animated-shiny-text';
 
-
 const ImpactAnalyticsChart = () => {
   return (
-    <div className="w-full mt-10 text-left font-sans">
+    <div className="w-full mt-8 sm:mt-12 text-left font-sans">
       {/* Clean white card with subtle border and soft shadow */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl p-8 sm:p-10 shadow-sm">
+      <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 md:p-10 shadow-sm">
         
         {/* TOP PART — Two column layout */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pb-8 border-b border-slate-100 items-start md:items-center">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pb-6 border-b border-slate-100 items-start md:items-center">
           {/* Left Column */}
           <div className="md:col-span-8">
             <h3 className="text-2xl sm:text-3xl font-black text-[#151e2e] tracking-tight">
-              The PreciseHire Impact
+              What PreciseHire automates
             </h3>
-            <p className="text-slate-500 text-sm sm:text-base font-medium mt-2 leading-relaxed">
+            <p className="text-slate-500 text-sm sm:text-base font-medium mt-1.5 leading-relaxed">
               From Excel upload to ranked shortlist — here is what changes for your HR team
             </p>
           </div>
           
           {/* Right Column */}
           <div className="md:col-span-4 md:text-right">
-            <div className="text-3xl sm:text-4xl font-black text-[#2563eb] tracking-tight">
-              92 hrs → 12 min
-            </div>
-            <div className="text-xs sm:text-sm font-semibold text-slate-500 mt-1 uppercase tracking-wider">
-              per hiring cycle of 300 candidates
+            <div className="text-xs sm:text-sm font-semibold text-slate-500 uppercase tracking-wider">
+              FROM EXCEL UPLOAD TO RANKED SHORTLIST
             </div>
           </div>
         </div>
 
-        {/* MIDDLE PART — A horizontal timeline or process strip */}
-        <div className="py-10">
-          <div className="flex flex-col lg:flex-row items-stretch justify-between gap-6 lg:gap-2">
+        {/* MIDDLE PART — 4-column grid of equal-height cards */}
+        <div className="py-6 sm:py-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
             {[
               {
                 num: "01",
                 title: "Resume Screening",
-                manual: "70 hours",
-                ai: "30 seconds",
+                manual: "Read every resume",
+                ai: "LLM scoring with matched/missing skills",
               },
               {
                 num: "02",
                 title: "Email Writing",
-                manual: "8 hours",
-                ai: "Automatic",
+                manual: "Type each mail",
+                ai: "Templates, name filled in",
               },
               {
                 num: "03",
-                title: "Interview Scheduling",
-                manual: "5 hours",
-                ai: "1 click",
+                title: "Candidate Emails",
+                manual: "One by one",
+                ai: "One click per stage",
               },
               {
                 num: "04",
                 title: "Round Tracking",
-                manual: "9 hours",
-                ai: "Real-time",
+                manual: "Spreadsheets",
+                ai: "Kanban board",
               },
             ].map((step, idx) => (
-              <React.Fragment key={idx}>
-                {/* Step Box */}
-                <div className="flex-1 w-full bg-slate-50/50 border border-slate-100 rounded-2xl p-5 sm:p-6 flex flex-col justify-between hover:border-slate-200 transition-all duration-300">
-                  <div>
-                    {/* Number Badge and Title */}
-                    <div className="flex items-center gap-3 mb-4">
-                      <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-xs font-bold text-slate-600 select-none">
-                        {step.num}
+              <div
+                key={idx}
+                className="h-full bg-slate-50/70 border border-slate-100 rounded-2xl p-5 flex flex-col justify-between hover:border-slate-200 hover:shadow-sm transition-all duration-300"
+              >
+                <div>
+                  {/* Step Number Badge & Title */}
+                  <div className="flex items-center gap-2.5 mb-4">
+                    <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-slate-200/70 text-xs font-black text-slate-700 select-none shrink-0">
+                      {step.num}
+                    </span>
+                    <h4 className="font-bold text-sm sm:text-base text-[#151e2e] tracking-tight leading-snug">
+                      {step.title}
+                    </h4>
+                  </div>
+
+                  {/* Two Stacked Rows: BEFORE and WITH PRECISEHIRE */}
+                  <div className="space-y-3">
+                    {/* Row 1: BEFORE */}
+                    <div>
+                      <span className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+                        BEFORE
                       </span>
-                      <h4 className="font-bold text-sm sm:text-base text-[#151e2e] tracking-tight">
-                        {step.title}
-                      </h4>
+                      <div className="bg-red-50/80 border border-red-100 rounded-lg px-3 py-2 text-xs font-semibold text-red-700 leading-relaxed">
+                        {step.manual}
+                      </div>
                     </div>
-                    
-                    {/* Metrics Row 1: Manual */}
-                    <div className="flex justify-between items-center py-2 border-b border-slate-100 text-xs sm:text-sm">
-                      <span className="font-medium text-slate-400">Manual</span>
-                      <span className="font-bold text-[#DC2626] bg-[#DC2626]/5 px-2.5 py-0.5 rounded-full">{step.manual}</span>
-                    </div>
-                    
-                    {/* Metrics Row 2: PreciseHire */}
-                    <div className="flex justify-between items-center pt-2.5 text-xs sm:text-sm">
-                      <span className="font-medium text-slate-400">PreciseHire</span>
-                      <span className="font-bold text-[#16A34A] bg-[#16A34A]/5 px-2.5 py-0.5 rounded-full">{step.ai}</span>
+
+                    {/* Row 2: WITH PRECISEHIRE */}
+                    <div>
+                      <span className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
+                        WITH PRECISEHIRE
+                      </span>
+                      <div className="bg-emerald-50/80 border border-emerald-100 rounded-lg px-3 py-2 text-xs font-semibold text-emerald-800 leading-relaxed">
+                        {step.ai}
+                      </div>
                     </div>
                   </div>
                 </div>
-
-                {/* Right Arrow (only between steps, hidden on small screens, shown side by side on lg screen) */}
-                {idx < 3 && (
-                  <div className="hidden lg:flex items-center justify-center px-2">
-                    <svg className="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
-                )}
-                {/* Vertical arrow for mobile stacking */}
-                {idx < 3 && (
-                  <div className="lg:hidden flex items-center justify-center py-1">
-                    <svg className="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </div>
-                )}
-              </React.Fragment>
+              </div>
             ))}
           </div>
         </div>
 
-        {/* BOTTOM PART — Three metric boxes side by side */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-8 border-t border-slate-100">
+        {/* BOTTOM PART — Three equal feature cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 pt-6 border-t border-slate-100">
           {[
-            { value: "500x", label: "Faster than manual" },
-            { value: "₹46", label: "Cost per hiring cycle" },
-            { value: "0", label: "Manual emails needed" },
-          ].map((box, idx) => (
-            <div key={idx} className="bg-[#f0f7ff] rounded-2xl p-6 text-center border border-[#2563eb]/5">
-              <div className="text-3xl sm:text-4xl font-black text-[#2563eb] tracking-tight">
-                {box.value}
+            {
+              title: "Skills",
+              description: "Matched and missing, per candidate",
+              icon: <ListChecks className="w-5 h-5 text-primary" />,
+            },
+            {
+              title: "Safe",
+              description: "Duplicate-safe bulk emails",
+              icon: <ShieldCheck className="w-5 h-5 text-primary" />,
+            },
+            {
+              title: "Dry run",
+              description: "Test the flow without sending",
+              icon: <FlaskConical className="w-5 h-5 text-primary" />,
+            },
+          ].map((item, idx) => (
+            <div
+              key={idx}
+              className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-start h-full hover:-translate-y-0.5 transition-transform duration-200 motion-reduce:transform-none"
+            >
+              <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary mb-3">
+                {item.icon}
               </div>
-              <div className="text-xs sm:text-sm font-semibold text-[#151e2e] mt-1.5 opacity-80">
-                {box.label}
-              </div>
+              <h4 className="text-base font-bold text-[#151e2e] tracking-tight mb-1">
+                {item.title}
+              </h4>
+              <p className="text-xs sm:text-sm text-slate-500 font-medium leading-relaxed">
+                {item.description}
+              </p>
             </div>
           ))}
         </div>
@@ -139,7 +155,6 @@ const ImpactAnalyticsChart = () => {
 };
 
 const Home = () => {
-  const navigate = useNavigate();
   const words = [
     { text: "Hire" },
     { text: "the" },
@@ -154,7 +169,7 @@ const Home = () => {
       <div className="relative z-10">
         {/* Hero Section */}
         <div className="relative isolate pt-6 bg-white hero-grid border-b border-border">
-          <div className="mx-auto max-w-7xl px-8 pt-10 pb-20 sm:pt-16 sm:pb-40 text-center">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:pt-14 sm:pb-20 text-center">
             <AnimatedText
               text="PreciseHire"
               gradientColors="linear-gradient(90deg, #151e2e 25%, #2563eb 50%, #151e2e 75%)"
@@ -173,9 +188,8 @@ const Home = () => {
               />
             </h1>
 
-
             <p className="mt-10 text-xl leading-8 text-text-secondary max-w-3xl mx-auto font-medium">
-              PreciseHire automates your entire hiring pipeline — from Excel upload to offer letter. Upload candidate sheets, set your JD and scoring weightage, and let AI rank the best matches in under 30 seconds.
+              PreciseHire automates your entire hiring pipeline — from Excel upload to offer letter. Upload candidate sheets, set your JD and scoring weightage, and let AI rank the best matches against your job description.
             </p>
             <div className="mt-10 flex items-center justify-center gap-x-6">
               <Link
@@ -192,7 +206,37 @@ const Home = () => {
               </a>
             </div>
 
-            <div className="flex justify-center my-14">
+            {/* Hero Product Preview: Framed Screenshot */}
+            <div className="mt-12 sm:mt-16 w-full max-w-[1100px] mx-auto text-center">
+              <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xl overflow-hidden transition-all duration-300 hover:shadow-2xl motion-reduce:transition-none">
+                {/* Slim fake browser top bar */}
+                <div className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-50 border-b border-slate-200/80">
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                  <span className="ml-2 text-[11px] font-medium text-slate-400 select-none">
+                    precisehire.app/pipeline
+                  </span>
+                </div>
+
+                {/* Screenshot Image */}
+                <img
+                  src="/screenshots/pipeline.png"
+                  alt="PreciseHire hiring pipeline with Selected and Eliminated columns and bulk email buttons"
+                  loading="lazy"
+                  width={2938}
+                  height={1744}
+                  className="w-full h-auto block aspect-[2938/1744] object-cover"
+                />
+              </div>
+
+              {/* Caption */}
+              <p className="mt-3 text-xs sm:text-sm text-text-secondary font-medium">
+                Pipeline with one-click selection and rejection emails.
+              </p>
+            </div>
+
+            <div className="flex justify-center my-10 sm:my-14">
               <WavePath className="text-slate-200/80" />
             </div>
             
@@ -204,7 +248,7 @@ const Home = () => {
 
         {/* Trusted By Section */}
         <div className="py-12 bg-surface border-b border-border">
-          <div className="mx-auto max-w-7xl px-8 lg:px-8">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <p className="text-center text-[10px] font-black leading-8 text-text-secondary uppercase tracking-[0.25em] mb-8">
               BUILT ON ENTERPRISE-GRADE INFRASTRUCTURE
             </p>
@@ -230,9 +274,9 @@ const Home = () => {
         </div>
 
         {/* How It Works Section */}
-        <div id="how-it-works" className="py-20 sm:py-40 bg-white">
-          <div className="mx-auto max-w-7xl px-8 lg:px-8">
-            <div className="text-center mb-20">
+        <div id="how-it-works" className="py-16 sm:py-24 bg-white">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-16 sm:mb-20">
               <div className="mb-4">
                 <TrueFocus 
                   sentence="How PreciseHire Works"
@@ -244,39 +288,42 @@ const Home = () => {
                   pauseBetweenAnimations={1.0}
                 />
               </div>
-              <p className="text-lg text-text-secondary font-medium">Three simple steps to find your best candidates</p>
+              <p className="text-lg text-text-secondary font-medium">Four simple steps to find your best candidates</p>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-8 lg:gap-10">
               {[
                 {
                   step: "01",
-                  icon: <Upload className="h-6 w-6 text-primary" />,
+                  icon: <Upload className="h-6 w-6 text-primary group-hover:text-white transition-colors duration-300" />,
                   title: "Upload Candidates",
                   description: "Import your Excel sheet with candidate names, emails and resume links."
                 },
                 {
                   step: "02",
-                  icon: <Settings className="h-6 w-6 text-primary" />,
+                  icon: <Settings className="h-6 w-6 text-primary group-hover:text-white transition-colors duration-300" />,
                   title: "Set Your Criteria",
                   description: "Enter the job description, required skills, and choose how to weight skills and experience."
                 },
                 {
                   step: "03",
-                  icon: <Zap className="h-6 w-6 text-primary" />,
+                  icon: <Zap className="h-6 w-6 text-primary group-hover:text-white transition-colors duration-300" />,
                   title: "AI Scores Everyone",
-                  description: "Llama AI reads each resume and scores all candidates in under 30 seconds."
+                  description: "An LLM reads each resume and scores it against your job description."
                 },
                 {
                   step: "04",
-                  icon: <UserCheck className="h-6 w-6 text-primary" />,
+                  icon: <UserCheck className="h-6 w-6 text-primary group-hover:text-white transition-colors duration-300" />,
                   title: "Review and Hire",
-                  description: "See your ranked shortlist, send interview invites, and track candidates."
+                  description: "See your ranked shortlist, move candidates through rounds, and email selected and rejected candidates in one click."
                 }
               ].map((item, idx) => (
-                <div key={idx} className="relative group p-8 bg-surface border border-border rounded-xl transition-all duration-300 hover:scale-[1.03] hover:shadow-saas-lg">
+                <div
+                  key={idx}
+                  className="relative group p-6 sm:p-8 bg-surface border border-border rounded-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-saas-lg motion-reduce:transform-none motion-reduce:transition-none"
+                >
                   <div className="mb-6 flex items-center justify-between">
-                    <div className="w-12 h-12 bg-primary/5 rounded-lg flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all duration-300">
+                    <div className="w-12 h-12 bg-primary/5 rounded-lg flex items-center justify-center group-hover:bg-primary transition-all duration-300">
                       {item.icon}
                     </div>
                     <span className="text-4xl font-black text-primary/10 group-hover:text-primary/20 transition-colors">{item.step}</span>
@@ -290,23 +337,23 @@ const Home = () => {
         </div>
 
         {/* Stats Section */}
-        <div className="py-20 sm:py-40 bg-surface border-t border-border">
-          <div className="mx-auto max-w-7xl px-8 lg:px-8">
-            <div className="grid grid-cols-1 gap-10 lg:grid-cols-3">
-              <div className="text-center p-10">
-                <dd className="text-6xl font-black text-text-primary mb-2">92hrs</dd>
-                <dt className="text-xs font-black uppercase tracking-[0.2em] text-text-secondary mb-4 italic">Time saved per role</dt>
-                <p className="text-text-secondary text-sm font-medium">Reduced from 2+ weeks to under 12 minutes.</p>
+        <div className="py-12 sm:py-16 bg-surface border-t border-border">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
+              <div className="text-center py-8 md:py-4 px-6 flex flex-col justify-start">
+                <dd className="text-5xl sm:text-6xl font-black text-text-primary mb-2 tracking-tight">1,000</dd>
+                <dt className="text-xs font-black uppercase tracking-[0.2em] text-text-secondary mb-3">CANDIDATES PER UPLOAD</dt>
+                <p className="text-text-secondary text-sm font-medium leading-relaxed max-w-xs mx-auto">Excel sheets up to 1,000 rows, with a reason for every skipped row.</p>
               </div>
-              <div className="text-center p-10 border-y lg:border-y-0 lg:border-x border-border">
-                <dd className="text-6xl font-black text-text-primary mb-2">₹46</dd>
-                <dt className="text-xs font-black uppercase tracking-[0.2em] text-text-secondary mb-4 italic">Cost per hiring cycle</dt>
-                <p className="text-text-secondary text-sm font-medium">Compared to ₹23,000 for manual screening.</p>
+              <div className="text-center py-8 md:py-4 px-6 flex flex-col justify-start">
+                <dd className="text-5xl sm:text-6xl font-black text-text-primary mb-2 tracking-tight">3</dd>
+                <dt className="text-xs font-black uppercase tracking-[0.2em] text-text-secondary mb-3">SCORING DIMENSIONS</dt>
+                <p className="text-text-secondary text-sm font-medium leading-relaxed max-w-xs mx-auto">Skills, experience and resume quality, with your own weights.</p>
               </div>
-              <div className="text-center p-10">
-                <dd className="text-6xl font-black text-text-primary mb-2">30s</dd>
-                <dt className="text-xs font-black uppercase tracking-[0.2em] text-text-secondary mb-4 italic">To score 300 resumes</dt>
-                <p className="text-text-secondary text-sm font-medium">Powered by Llama 3.1 70B on NVIDIA NIM.</p>
+              <div className="text-center py-8 md:py-4 px-6 flex flex-col justify-start">
+                <dd className="text-5xl sm:text-6xl font-black text-text-primary mb-2 tracking-tight">1 click</dd>
+                <dt className="text-xs font-black uppercase tracking-[0.2em] text-text-secondary mb-3">PER STAGE EMAILS</dt>
+                <p className="text-text-secondary text-sm font-medium leading-relaxed max-w-xs mx-auto">Selection and rejection emails, personalised by name.</p>
               </div>
             </div>
           </div>
@@ -315,7 +362,7 @@ const Home = () => {
         {/* Footer */}
         <footer className="py-10 text-center border-t border-border bg-white">
           <p className="text-text-secondary text-[10px] font-black uppercase tracking-widest">
-            PreciseHire © 2025 · AI-Powered Recruitment
+            PreciseHire © 2026 · AI-Powered Recruitment
           </p>
         </footer>
       </div>
