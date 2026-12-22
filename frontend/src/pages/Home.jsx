@@ -3,8 +3,7 @@ import Hero from '../components/landing/Hero';
 import FeatureTabs from '../components/landing/FeatureTabs';
 import RankingDemo from '../components/landing/RankingDemo';
 import FeatureGrid from '../components/landing/FeatureGrid';
-import BuiltWith from '../components/landing/BuiltWith';
-import FaqAccordion from '../components/landing/FaqAccordion';
+import FAQSection from '../components/landing/FAQSection';
 import CtaBand from '../components/landing/CtaBand';
 import Footer from '../components/landing/Footer';
 import RevealOnScroll from '../components/landing/RevealOnScroll';
@@ -30,22 +29,17 @@ const Home = () => {
         <FeatureGrid />
       </RevealOnScroll>
 
-      {/* 5. "Built with" */}
+      {/* 5. FAQ Section (id="faq", shadcn-style accordion) */}
       <RevealOnScroll>
-        <BuiltWith />
+        <FAQSection />
       </RevealOnScroll>
 
-      {/* 6. "Questions" (id="questions") */}
-      <RevealOnScroll>
-        <FaqAccordion />
-      </RevealOnScroll>
-
-      {/* 7. Closing CTA band */}
+      {/* 6. Closing CTA band */}
       <RevealOnScroll>
         <CtaBand />
       </RevealOnScroll>
 
-      {/* 8. Multi-column Footer */}
+      {/* 7. Multi-column Footer */}
       <Footer />
     </div>
   );

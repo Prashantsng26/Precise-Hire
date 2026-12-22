@@ -48,10 +48,10 @@ export const Footer = () => {
                 </li>
                 <li>
                   <a
-                    href="#questions"
+                    href="#faq"
                     className="text-slate-600 hover:text-[#151e2e] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
                   >
-                    Questions
+                    FAQ
                   </a>
                 </li>
               </ul>
