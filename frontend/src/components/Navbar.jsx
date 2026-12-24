@@ -33,7 +33,7 @@ const Navbar = () => {
             </div>
             <Link 
               to="/app" 
-              className="bg-[#151e2e] text-white px-4 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-[#151e2e]/90 transition-all shadow-sm whitespace-nowrap"
+              className="hidden sm:inline-flex bg-[#151e2e] text-white px-4 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-[#151e2e]/90 transition-all shadow-sm whitespace-nowrap"
             >
               Admin Console
             </Link>

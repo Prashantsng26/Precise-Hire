@@ -46,7 +46,7 @@ export function NavBar({ items, className }: NavBarProps) {
         className,
       )}
     >
-      <div className="flex items-center gap-1.5 bg-background/5 border border-border backdrop-blur-lg py-1 px-1 rounded-full shadow-lg">
+      <div className="flex items-center gap-0.5 md:gap-1.5 bg-background/5 border border-border backdrop-blur-lg py-1 px-1 rounded-full shadow-lg">
         {items.map((item) => {
           const Icon = item.icon
           const isActive = activeTab === item.name
@@ -55,9 +55,11 @@ export function NavBar({ items, className }: NavBarProps) {
             <Link
               key={item.name}
               to={item.url}
+              aria-label={item.name}
+              title={item.name}
               onClick={() => setActiveTab(item.name)}
               className={cn(
-                "relative cursor-pointer text-[13px] font-bold px-4 py-1.5 rounded-full transition-colors leading-none flex items-center justify-center h-8",
+                "relative cursor-pointer text-[13px] font-bold px-2 md:px-4 py-1.5 rounded-full transition-colors leading-none flex items-center justify-center h-8",
                 "text-foreground/80 hover:text-primary",
                 isActive && "bg-muted text-primary",
               )}
