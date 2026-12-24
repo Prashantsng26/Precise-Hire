@@ -74,10 +74,10 @@ router.post('/', async (req, res) => {
               candidate.resumeText = extractRes.text;
               await updateCandidate(candidate.candidateId, jobId, { resumeText: extractRes.text });
             } else {
-              console.warn(`[SCREEN] Resume extraction failed for ${candidate.name} (${candidate.candidateId}): ${extractRes.error || `empty text; type=${fetchRes.mimeType}`}`);
+              console.warn(`[SCREEN] Resume extraction failed for candidateId ${candidate.candidateId}: ${extractRes.error || `empty text; type=${fetchRes.mimeType}`}`);
             }
           } else {
-            console.warn(`[SCREEN] Resume download failed for ${candidate.name} (${candidate.candidateId}): ${fetchRes.error}`);
+            console.warn(`[SCREEN] Resume download failed for candidateId ${candidate.candidateId}: ${fetchRes.error}`);
           }
         } catch (e) {
           console.error(`[SCREEN] Fetch/Extract failed for candidateId ${candidate.candidateId}:`, e.message);
