@@ -1,17 +1,24 @@
 import React from 'react';
-import { NavLink, Link } from 'react-router-dom';
-import { Home, LayoutDashboard, Settings, Activity, UserCheck, GitBranch } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Home, LayoutDashboard, Settings, Activity, UserCheck, GitBranch, LogOut, KeyRound, BriefcaseBusiness } from 'lucide-react';
 import { NavBar } from './ui/tubelight-navbar';
+import { useAuth } from '../context/useAuth';
 
 const Navbar = () => {
+  const { isAuthenticated, user, logout } = useAuth();
+
   const navItems = [
     { name: 'Home', url: '/', icon: Home },
     { name: 'Dashboard', url: '/dashboard', icon: LayoutDashboard },
-    { name: 'Admin App', url: '/app', icon: Settings },
+    { name: 'Jobs', url: '/jobs', icon: BriefcaseBusiness },
+    { name: 'Workspace', url: '/app', icon: Settings },
     { name: 'Screening', url: '/screening', icon: Activity },
     { name: 'Shortlist', url: '/shortlist', icon: UserCheck },
-    { name: 'Pipeline', url: '/pipeline', icon: GitBranch }
+    { name: 'Pipeline', url: '/pipeline', icon: GitBranch },
+    ...(isAuthenticated ? [{ name: 'Account', url: '/account', icon: KeyRound }] : [])
   ];
+
+  const displayName = user?.name?.trim() || user?.email || '';
 
   return (
     <nav className="glass-panel sticky top-0 z-50 shadow-sm">
@@ -27,16 +34,37 @@ const Navbar = () => {
             <NavBar items={navItems} />
           </div>
           
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <div className="sm:hidden">
               <NavBar items={navItems} />
             </div>
-            <Link 
-              to="/app" 
-              className="hidden sm:inline-flex bg-[#151e2e] text-white px-4 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-[#151e2e]/90 transition-all shadow-sm whitespace-nowrap"
-            >
-              Admin Console
-            </Link>
+
+            {isAuthenticated ? (
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="hidden lg:inline-block max-w-[160px] truncate text-xs font-semibold text-slate-600"
+                  title={user?.email || displayName}
+                >
+                  {displayName}
+                </span>
+                <button
+                  type="button"
+                  onClick={logout}
+                  aria-label="Sign out"
+                  className="inline-flex items-center gap-1.5 bg-white border border-slate-200 text-slate-700 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm whitespace-nowrap cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Sign out</span>
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="inline-flex bg-[#151e2e] text-white px-4 py-2 rounded-lg text-xs sm:text-sm font-bold hover:bg-[#151e2e]/90 transition-all shadow-sm whitespace-nowrap"
+              >
+                Sign in
+              </Link>
+            )}
           </div>
         </div>
       </div>

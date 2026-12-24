@@ -405,6 +405,7 @@ ${wrappedResume}`;
         weighted_score,
         matched_skills: item.matched_skills || [],
         missing_skills: item.missing_skills || [],
+        reasoning_steps: item.reasoning_steps || {},
         justification: item.justification || "Scored.",
         scoringStatus: 'scored',
         ...(hasInjection ? { flags: ['possible_prompt_injection'] } : {})

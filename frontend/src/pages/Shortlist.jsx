@@ -85,7 +85,11 @@ const Shortlist = () => {
 
       if (res?.data?.success) {
         setModal({ ...modal, open: false, loading: false });
-        alert(`Success! Distributed to ${selectedCandidates.length} candidates.`);
+        if (res.data.dryRun) {
+          alert(`${res.data.message} ${res.data.queued} message(s) would be queued.`);
+        } else {
+          alert(`Success! Distributed to ${res.data.sent ?? selectedCandidates.length} candidates.`);
+        }
       } else {
         const errorMsg = res?.data?.error || 'Unknown server error';
         console.error('Action failed:', errorMsg);
@@ -166,9 +170,9 @@ const Shortlist = () => {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <span className="px-3 py-1 rounded-full text-[10px] font-black border border-border bg-white text-text-secondary uppercase tracking-tight">Skills {weightage.skills}%</span>
-            <span className="px-3 py-1 rounded-full text-[10px] font-black border border-border bg-white text-text-secondary uppercase tracking-tight">Exp {weightage.experience}%</span>
-            <span className="px-3 py-1 rounded-full text-[10px] font-black border border-border bg-white text-text-secondary uppercase tracking-tight">Quality {weightage.quality}%</span>
+            <span className="px-3 py-1 rounded-full text-[10px] font-black border border-border bg-white text-text-secondary uppercase tracking-tight">Skills weight {weightage.skills ?? 0}</span>
+            <span className="px-3 py-1 rounded-full text-[10px] font-black border border-border bg-white text-text-secondary uppercase tracking-tight">Experience weight {weightage.experience ?? 0}</span>
+            <span className="px-3 py-1 rounded-full text-[10px] font-black border border-border bg-white text-text-secondary uppercase tracking-tight">Quality weight {weightage.quality ?? 0}</span>
           </div>
         </div>
 

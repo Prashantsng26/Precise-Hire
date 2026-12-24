@@ -1,0 +1,53 @@
+services:
+  - type: web
+    name: precisehire-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: AWS_REGION
+        value: ap-south-1
+      - key: DYNAMODB_TABLE_USERS
+        value: precisehire_users
+      - key: DYNAMODB_TABLE_JOBS
+        value: precisehire_jobs
+      - key: DYNAMODB_TABLE_CANDIDATES
+        value: precisehire_candidates
+      - key: DYNAMODB_GSI_JOBS_BY_OWNER
+        value: ownerId-createdAt-index
+      - key: DYNAMODB_GSI_CANDIDATES_BY_JOB
+        value: jobId-index
+      - key: ALLOW_SIGNUP
+        value: "false"
+      - key: EMAIL_DRY_RUN
+        value: "true"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_S3_BUCKET
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: AI_PROVIDER_NAME
+        value: Groq
+      - key: LLM_PRIMARY_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_FALLBACK_MODEL
+        value: openai/gpt-oss-20b
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false

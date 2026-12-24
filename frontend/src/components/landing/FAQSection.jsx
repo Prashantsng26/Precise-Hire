@@ -11,7 +11,7 @@ const FAQ_ITEMS = [
     id: 'item-1',
     question: 'Does it send real emails?',
     answer:
-      'Only when email sending is enabled on the server. The public demo runs in dry-run mode, so nothing is actually sent.',
+      'Email actions run in dry-run mode by default. In that mode, the app shows what it would send and does not deliver email or move candidates to another stage.',
   },
   {
     id: 'item-2',
@@ -27,9 +27,9 @@ const FAQ_ITEMS = [
   },
   {
     id: 'item-4',
-    question: 'Is there a login?',
+    question: 'Can I use the app without an account?',
     answer:
-      "Not yet. This is a demo project, so please don't upload real candidate data.",
+      'No. Sign-in is required to use the app. Test accounts are currently set up by the project owner; the ranking demo on this page uses sample data.',
   },
   {
     id: 'item-5',

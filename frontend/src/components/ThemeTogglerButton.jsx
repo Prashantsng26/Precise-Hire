@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 const ThemeTogglerButton = ({
   variant = 'default',
   size = 'default',
-  modes = ['light', 'dark'],
   direction = 'ltr',
   onImmediateChange,
   ...props

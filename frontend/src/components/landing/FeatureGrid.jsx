@@ -31,8 +31,8 @@ const FEATURES = [
   },
   {
     icon: ShieldCheck,
-    title: 'Duplicate-safe emails',
-    description: 'Each candidate is marked as emailed right after sending.',
+    title: 'Controlled email workflows',
+    description: 'Preview stage-wide messages in dry-run mode, with duplicate protection for real delivery when enabled.',
   },
   {
     icon: FlaskConical,

@@ -65,7 +65,7 @@ export const Hero = () => {
             to="/app"
             className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-xl bg-primary text-white font-semibold text-base hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-sm"
           >
-            Open the app
+            Sign in to the app
           </Link>
           <a
             href="#features"
@@ -77,7 +77,7 @@ export const Hero = () => {
 
         {/* Small Note from checkpoint REV */}
         <p className="mt-3.5 text-xs sm:text-sm text-slate-500 font-normal">
-          Demo project. No login yet.
+          HR pilot access is available through an account set up by the project owner.
         </p>
 
         {/* Wave Path Divider */}

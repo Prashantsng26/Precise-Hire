@@ -5,7 +5,7 @@ import { ChevronDown, ExternalLink } from 'lucide-react';
 const FAQS = [
   {
     q: 'Does it send real emails?',
-    a: 'Only when email sending is enabled on the server. The public demo runs in dry-run mode, so nothing is actually sent.',
+    a: 'Email actions run in dry-run mode by default. In that mode, the app shows what it would send and does not deliver email or move candidates to another stage.',
   },
   {
     q: 'Which AI model does it use?',
@@ -16,8 +16,8 @@ const FAQS = [
     a: 'Resume text is sent to the configured LLM provider to be scored.',
   },
   {
-    q: 'Is there a login?',
-    a: 'Not yet. This is a demo project, so don\'t upload real candidate data.',
+    q: 'Can I use the app without an account?',
+    a: 'No. Sign-in is required to use the app. HR pilot accounts are set up by the project owner; the ranking preview on this page uses sample data.',
   },
   {
     q: 'Is the source available?',

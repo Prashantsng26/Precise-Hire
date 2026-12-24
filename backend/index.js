@@ -7,6 +7,9 @@ import uploadRouter from './routes/upload.js';
 import screenRouter from './routes/screen.js';
 import emailRouter from './routes/email.js';
 import pipelineRouter from './routes/pipeline.js';
+import authRouter from './routes/auth.js';
+import jobsRouter from './routes/jobs.js';
+import { requireAuth } from './middleware/auth.js';
 import { getDashboardStats } from './services/dynamoService.js';
 import { parseTrustProxy, parseCorsOrigins } from './utils/serverConfig.js';
 
@@ -33,6 +36,15 @@ app.use(helmet());
 
 // Health route is defined before rate limiters to remain exempt from rate limiting
 app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'PreciseHire API' }));
+app.get('/api/ai-info', (req, res) => {
+  const models = [process.env.LLM_PRIMARY_MODEL, process.env.LLM_FALLBACK_MODEL]
+    .filter((model, index, list) => model && list.indexOf(model) === index);
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  return res.json({
+    provider: process.env.AI_PROVIDER_NAME || 'Configured external AI provider',
+    models
+  });
+});
 
 // Global rate limiter: 100 requests per 15 minutes per IP
 const globalLimiter = rateLimit({
@@ -60,18 +72,21 @@ const strictLimiter = rateLimit({
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-app.post('/api/upload', strictLimiter);
-app.use('/api/upload', uploadRouter);
+app.use('/api/auth', authRouter);
 
-app.post('/api/screen', strictLimiter);
-app.use('/api/screen', screenRouter);
+app.post('/api/upload', requireAuth, strictLimiter);
+app.use('/api/upload', requireAuth, uploadRouter);
 
-app.use('/api/email', strictLimiter, emailRouter);
-app.use('/api/pipeline', pipelineRouter);
+app.post('/api/screen', requireAuth, strictLimiter);
+app.use('/api/screen', requireAuth, screenRouter);
 
-app.get('/api/dashboard/stats', async (req, res) => {
+app.use('/api/email', requireAuth, strictLimiter, emailRouter);
+app.use('/api/pipeline', requireAuth, pipelineRouter);
+app.use('/api/jobs', requireAuth, jobsRouter);
+
+app.get('/api/dashboard/stats', requireAuth, async (req, res) => {
   try {
-    const stats = await getDashboardStats();
+    const stats = await getDashboardStats(req.user.id);
     res.json({ success: true, ...stats });
   } catch (e) {
     res.status(500).json({ success: false, error: e.message });
@@ -84,7 +99,11 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
-const server = app.listen(PORT, () => {
-  console.log(`PreciseHire backend running on port ${PORT}`);
-});
-server.timeout = 600000;
+if (process.env.NODE_ENV !== 'test') {
+  const server = app.listen(PORT, () => {
+    console.log(`PreciseHire backend running on port ${PORT}`);
+  });
+  server.timeout = 600000;
+}
+
+export default app;

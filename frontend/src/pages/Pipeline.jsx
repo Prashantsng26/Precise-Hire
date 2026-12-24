@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import { getPipelineStatus, markResult, addCustomRound, moveCandidate, previewBulkEmail, sendBulkEmail } from '../services/api';
 import { Plus, Check, X, Loader2, MoreVertical, Briefcase, Mail, Users, RefreshCw, ChevronRight, AlertCircle } from 'lucide-react';
 
@@ -20,18 +20,7 @@ const Pipeline = () => {
     error: null
   });
 
-  useEffect(() => {
-    const jId = localStorage.getItem('precisehire_jobId');
-    
-    if (!jId) {
-      setLoading(false);
-      return;
-    }
-    setJobId(jId);
-    fetchStatus(jId);
-  }, []);
-
-  const fetchStatus = async (jId) => {
+  const fetchStatus = useCallback(async (jId) => {
     try {
       const targetId = jId || jobId;
       const res = await getPipelineStatus(targetId);
@@ -43,7 +32,18 @@ const Pipeline = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [jobId]);
+
+  useEffect(() => {
+    const jId = localStorage.getItem('precisehire_jobId');
+
+    if (!jId) {
+      setLoading(false);
+      return;
+    }
+    setJobId(jId);
+    fetchStatus(jId);
+  }, [fetchStatus]);
 
   const mapBulkEmailError = (err) => {
     const status = err?.response?.status;
@@ -456,8 +456,12 @@ const Pipeline = () => {
                   )}
                   <div className="grid grid-cols-2 gap-3 mb-6">
                     <div className="bg-surface border border-border p-3.5 rounded-lg">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-text-secondary mb-1">Sent</p>
-                      <p className="text-2xl font-black text-success">{bulkModal.result.sent ?? 0}</p>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-text-secondary mb-1">
+                        {bulkModal.result.dryRun ? 'Would send' : 'Sent'}
+                      </p>
+                      <p className={`text-2xl font-black ${bulkModal.result.dryRun ? 'text-amber-700' : 'text-success'}`}>
+                        {bulkModal.result.dryRun ? (bulkModal.result.queued ?? 0) : (bulkModal.result.sent ?? 0)}
+                      </p>
                     </div>
                     <div className="bg-surface border border-border p-3.5 rounded-lg">
                       <p className="text-[10px] font-black uppercase tracking-wider text-text-secondary mb-1">Skipped already sent</p>

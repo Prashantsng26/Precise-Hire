@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { screenCandidates } from '../services/api';
-import { Loader2, X, CheckCircle, Sparkles, AlertCircle, Briefcase, Settings2, ArrowRight } from 'lucide-react';
+import { getAiProcessingInfo, screenCandidates } from '../services/api';
+import { Loader2, X, CheckCircle, Sparkles, AlertCircle, Briefcase, Settings2, ArrowRight, Info } from 'lucide-react';
 
 const ROLES = [
   'UI/UX Designer', 'Frontend Developer', 'Backend Developer', 'Full Stack Developer',
@@ -27,6 +27,7 @@ const Screening = () => {
   const [showSafetyHatch, setShowSafetyHatch] = useState(false);
   const [error, setError] = useState(null);
   const [summary, setSummary] = useState(null);
+  const [aiInfo, setAiInfo] = useState(null);
   
   const [form, setForm] = useState({
     title: '',
@@ -43,32 +44,18 @@ const Screening = () => {
   });
 
   useEffect(() => {
+    getAiProcessingInfo()
+      .then(({ data }) => setAiInfo(data))
+      .catch(() => setAiInfo(null));
+
     const storedJobId = localStorage.getItem('precisehire_jobId');
     if (!storedJobId) navigate('/app');
     else setJobId(storedJobId);
   }, [navigate]);
 
   const handleWeightageChange = (key, value) => {
-    const val = parseInt(value);
-    const otherKeys = Object.keys(weightage).filter(k => k !== key);
-    const remaining = 100 - val;
-    
-    const currentOthersTotal = weightage[otherKeys[0]] + weightage[otherKeys[1]];
-    let newOther1, newOther2;
-    
-    if (currentOthersTotal === 0) {
-      newOther1 = Math.floor(remaining / 2);
-      newOther2 = remaining - newOther1;
-    } else {
-      newOther1 = Math.round((weightage[otherKeys[0]] / currentOthersTotal) * remaining);
-      newOther2 = remaining - newOther1;
-    }
-
-    setWeightage({
-      [key]: val,
-      [otherKeys[0]]: newOther1,
-      [otherKeys[1]]: newOther2
-    });
+    const val = Number(value);
+    setWeightage((current) => ({ ...current, [key]: val }));
   };
 
   const addSkill = (e) => {
@@ -153,8 +140,8 @@ const Screening = () => {
     }
   };
 
-  const totalWeight = weightage.skills + weightage.experience + weightage.quality;
-  const isFormValid = form.title && form.description.split('\n').length >= 5 && totalWeight === 100;
+  const hasActiveWeight = Object.values(weightage).some((value) => value > 0);
+  const isFormValid = form.title && form.description.split('\n').length >= 5 && hasActiveWeight;
 
   const inputStyle = "w-full bg-white border border-border rounded-lg px-4 py-3 focus:border-primary focus:ring-4 focus:ring-primary/5 outline-none transition-all text-text-primary placeholder-gray-400 font-bold text-sm";
   const labelStyle = "block text-[10px] font-black text-text-secondary mb-2 uppercase tracking-widest";
@@ -288,7 +275,7 @@ const Screening = () => {
               <div>
                 <div className="flex justify-between items-end mb-4">
                   <label className="text-[10px] font-black text-text-secondary uppercase tracking-widest">Skills match</label>
-                  <span className="text-xl font-bold text-primary">{weightage.skills}%</span>
+                  <span className="text-xl font-bold text-primary">{weightage.skills}</span>
                 </div>
                 <input
                   type="range"
@@ -303,7 +290,7 @@ const Screening = () => {
               <div>
                 <div className="flex justify-between items-end mb-4">
                   <label className="text-[10px] font-black text-text-secondary uppercase tracking-widest">Experience</label>
-                  <span className="text-xl font-bold text-primary">{weightage.experience}%</span>
+                  <span className="text-xl font-bold text-primary">{weightage.experience}</span>
                 </div>
                 <input
                   type="range"
@@ -318,7 +305,7 @@ const Screening = () => {
               <div>
                 <div className="flex justify-between items-end mb-4">
                   <label className="text-[10px] font-black text-text-secondary uppercase tracking-widest">Resume quality</label>
-                  <span className="text-xl font-bold text-primary">{weightage.quality}%</span>
+                  <span className="text-xl font-bold text-primary">{weightage.quality}</span>
                 </div>
                 <input
                   type="range"
@@ -330,16 +317,18 @@ const Screening = () => {
                 />
               </div>
 
-              <div className="pt-6 border-t border-border flex items-center">
-                {totalWeight === 100 ? (
-                  <div className="flex items-center text-success text-[10px] font-black uppercase tracking-widest">
-                    <CheckCircle className="mr-2" size={14} /> Total weight: 100%
-                  </div>
-                ) : (
-                  <div className="text-error text-[10px] font-black uppercase tracking-widest flex items-center">
-                    <AlertCircle className="mr-2" size={14} /> Total must be 100% (Current: {totalWeight}%)
-                  </div>
+              <div className="pt-6 border-t border-border text-xs text-text-secondary leading-relaxed">
+                Each weight is independent (0–100). The final score uses a normalized weighted average and stays between 0 and 100.
+                {!hasActiveWeight && (
+                  <p className="mt-2 text-error font-bold">Set at least one weight above 0 to start screening.</p>
                 )}
+              </div>
+
+              <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-xs leading-relaxed text-slate-700" role="note">
+                <Info size={16} className="mt-0.5 shrink-0 text-primary" />
+                <p>
+                  Starting screening sends readable resume text and this job description to {aiInfo?.provider || 'the configured external AI provider'}{aiInfo?.models?.length ? ` (${aiInfo.models.join(', ')})` : ''}. Confirm your organization has approved this processing before using real candidate data. Scores support recruiter review and must not make hiring decisions automatically.
+                </p>
               </div>
 
               <button

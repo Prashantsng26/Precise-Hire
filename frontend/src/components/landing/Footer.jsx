@@ -18,7 +18,7 @@ export const Footer = () => {
               </span>
             </Link>
             <p className="text-sm text-slate-500 font-normal leading-relaxed max-w-sm">
-              Screen resumes against custom job descriptions, track applicants through custom rounds, and send stage-wide emails in one click.
+              Screen resumes against job descriptions, track applicants through custom rounds, and preview stage-wide email actions.
             </p>
           </div>
 
@@ -88,7 +88,7 @@ export const Footer = () => {
                     to="/app"
                     className="text-slate-600 hover:text-[#151e2e] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
                   >
-                    Open the app
+                    Sign in to the app
                   </Link>
                 </li>
               </ul>
@@ -99,7 +99,7 @@ export const Footer = () => {
         {/* Bottom copyright */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <p>PreciseHire &copy; 2026</p>
-          <p className="text-slate-400">Demo project. No login yet.</p>
+          <p className="text-slate-400">HR pilot accounts are provisioned by the project owner.</p>
         </div>
       </div>
     </footer>

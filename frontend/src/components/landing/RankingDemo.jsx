@@ -85,7 +85,7 @@ export const RankingDemo = () => {
                   Weight allocation
                 </h3>
                 <span className="text-xs font-medium text-slate-500">
-                  Total weight: {totalWeight}
+                  Independent weights · score 0–100
                 </span>
               </div>
 

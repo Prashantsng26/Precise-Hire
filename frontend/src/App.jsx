@@ -1,13 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
-import Home from './pages/Home';
-import Dashboard from './pages/Dashboard';
-import AdminApp from './pages/AdminApp';
-import Screening from './pages/Screening';
-import Shortlist from './pages/Shortlist';
-import Pipeline from './pages/Pipeline';
 import { CheckCircle, AlertCircle, X } from 'lucide-react';
+
+const Home = lazy(() => import('./pages/Home'));
+const Login = lazy(() => import('./pages/Login'));
+const Account = lazy(() => import('./pages/Account'));
+const Jobs = lazy(() => import('./pages/Jobs'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const AdminApp = lazy(() => import('./pages/AdminApp'));
+const Screening = lazy(() => import('./pages/Screening'));
+const Shortlist = lazy(() => import('./pages/Shortlist'));
+const Pipeline = lazy(() => import('./pages/Pipeline'));
 
 function App() {
   const [toast, setToast] = useState(null);
@@ -25,31 +31,38 @@ function App() {
 
   return (
     <Router>
-      <div className="min-h-screen bg-[#f8f9fa] flex flex-col font-sans relative overflow-x-hidden selection:bg-primary/10">
-        <div className="relative z-10 flex flex-col min-h-screen">
-          <Navbar />
-          <main className="flex-1">
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/app" element={<AdminApp showToast={showToast} />} />
-              <Route path="/screening" element={<Screening showToast={showToast} />} />
-              <Route path="/shortlist" element={<Shortlist showToast={showToast} />} />
-              <Route path="/pipeline" element={<Pipeline showToast={showToast} />} />
-            </Routes>
-          </main>
+      <AuthProvider>
+        <div className="min-h-screen bg-[#f8f9fa] flex flex-col font-sans relative overflow-x-hidden selection:bg-primary/10">
+          <div className="relative z-10 flex flex-col min-h-screen">
+            <Navbar />
+            <main className="flex-1">
+              <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center text-text-secondary">Loading page…</div>}>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
+                  <Route path="/jobs" element={<ProtectedRoute><Jobs /></ProtectedRoute>} />
+                  <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                  <Route path="/app" element={<ProtectedRoute><AdminApp showToast={showToast} /></ProtectedRoute>} />
+                  <Route path="/screening" element={<ProtectedRoute><Screening showToast={showToast} /></ProtectedRoute>} />
+                  <Route path="/shortlist" element={<ProtectedRoute><Shortlist showToast={showToast} /></ProtectedRoute>} />
+                  <Route path="/pipeline" element={<ProtectedRoute><Pipeline showToast={showToast} /></ProtectedRoute>} />
+                </Routes>
+              </Suspense>
+            </main>
 
-          {toast && (
-            <div className={`fixed bottom-8 right-8 z-[200] flex items-center gap-3 p-4 rounded-xl shadow-saas-lg border animate-in slide-in-from-bottom duration-300 ${toast.type === 'success' ? 'bg-white border-green-100 text-success' : 'bg-white border-red-100 text-red-600'}`}>
-              {toast.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
-              <p className="font-bold text-xs pr-4 tracking-tight">{toast.message}</p>
-              <button onClick={() => setToast(null)} className="text-text-secondary hover:text-text-primary transition-colors">
-                <X size={16} />
-              </button>
-            </div>
-          )}
+            {toast && (
+              <div className={`fixed bottom-8 right-8 z-[200] flex items-center gap-3 p-4 rounded-xl shadow-saas-lg border animate-in slide-in-from-bottom duration-300 ${toast.type === 'success' ? 'bg-white border-green-100 text-success' : 'bg-white border-red-100 text-red-600'}`}>
+                {toast.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
+                <p className="font-bold text-xs pr-4 tracking-tight">{toast.message}</p>
+                <button onClick={() => setToast(null)} className="text-text-secondary hover:text-text-primary transition-colors">
+                  <X size={16} />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      </AuthProvider>
     </Router>
   );
 }

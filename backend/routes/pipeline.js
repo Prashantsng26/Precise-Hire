@@ -1,5 +1,6 @@
 import express from 'express';
-import { getCandidatesByJob, updateCandidate, getJob, updateJob } from '../services/dynamoService.js';
+import { getCandidatesByJob, getCandidate, updateCandidate, getJob, updateJob } from '../services/dynamoService.js';
+import { verifyJobOwnership, verifyCandidateOwnership } from '../middleware/ownership.js';
 
 const router = express.Router();
 
@@ -49,7 +50,11 @@ async function getPipelineData(jobId) {
 
 router.get('/status/:jobId', async (req, res) => {
   try {
-    const data = await getPipelineData(req.params.jobId);
+    const ownedJob = await verifyJobOwnership(req.params.jobId, req.user?.id);
+    if (!ownedJob) {
+      return res.status(404).json({ success: false, error: 'Job not found' });
+    }
+    const data = await getPipelineData(ownedJob.jobId);
     res.json({ success: true, ...data });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -68,17 +73,24 @@ router.post('/create', async (req, res) => {
       return res.status(400).json({ success: false, error: 'candidateIds must be a non-empty array' });
     }
 
+    const job = await verifyJobOwnership(jobId, req.user?.id);
+    if (!job) {
+      return res.status(404).json({ success: false, error: 'Job not found' });
+    }
+
     console.log(`[PIPELINE] Initializing pipeline for ${candidateIds.length} candidates...`);
     
-    const job = await getJob(jobId);
     const workingRounds = getWorkingRounds(job);
     if (!job?.rounds) {
-      await updateJob(jobId, { rounds: workingRounds });
+      await updateJob(job.jobId, { rounds: workingRounds });
     }
 
     for (const id of candidateIds) {
+      if (typeof id !== 'string' || !id.trim()) continue;
       try {
-        await updateCandidate(id, jobId, { 
+        const existing = await getCandidate(id.trim(), job.jobId);
+        if (!existing) continue;
+        await updateCandidate(existing.candidateId, job.jobId, {
           currentRound: workingRounds[0], 
           status: 'in_pipeline' 
         });
@@ -101,18 +113,20 @@ router.post('/mark-result', async (req, res) => {
     if (!candidateId || typeof candidateId !== 'string') {
       return res.status(400).json({ success: false, error: 'Missing or invalid candidateId' });
     }
-    if (!jobId || typeof jobId !== 'string') {
-      return res.status(400).json({ success: false, error: 'Missing or invalid jobId' });
-    }
     if (!result || typeof result !== 'string') {
       return res.status(400).json({ success: false, error: 'Missing or invalid result' });
     }
 
-    const job = await getJob(jobId);
+    const verified = await verifyCandidateOwnership(candidateId, jobId, req.user?.id);
+    if (!verified) {
+      return res.status(404).json({ success: false, error: 'Candidate or job not found' });
+    }
+
+    const { candidate, job } = verified;
     const workingRounds = getWorkingRounds(job);
     
     if (result === 'fail') {
-      await updateCandidate(candidateId, jobId, { status: 'eliminated', currentRound: 'Eliminated' });
+      await updateCandidate(candidate.candidateId, job.jobId, { status: 'eliminated', currentRound: 'Eliminated' });
     } else {
       const currentIndex = workingRounds.indexOf(currentRound);
       let nextRound = 'Selected';
@@ -120,10 +134,10 @@ router.post('/mark-result', async (req, res) => {
         nextRound = workingRounds[currentIndex + 1];
       }
       const status = nextRound === 'Selected' ? 'passed' : 'in_pipeline';
-      await updateCandidate(candidateId, jobId, { currentRound: nextRound, status });
+      await updateCandidate(candidate.candidateId, job.jobId, { currentRound: nextRound, status });
     }
     
-    const data = await getPipelineData(jobId);
+    const data = await getPipelineData(job.jobId);
     res.json({ success: true, ...data });
   } catch (error) {
     console.error('[PIPELINE] Mark result error:', error.message);
@@ -134,12 +148,19 @@ router.post('/mark-result', async (req, res) => {
 router.post('/add-round', async (req, res) => {
   try {
     const { jobId, roundName } = req.body;
+    if (!jobId || typeof jobId !== 'string' || !jobId.trim()) {
+      return res.status(400).json({ success: false, error: 'Missing or invalid jobId' });
+    }
     if (!roundName || typeof roundName !== 'string' || !roundName.trim()) {
       return res.status(400).json({ success: false, error: 'Missing or invalid roundName' });
     }
     const cleanRoundName = roundName.trim();
 
-    const job = await getJob(jobId);
+    const job = await verifyJobOwnership(jobId, req.user?.id);
+    if (!job) {
+      return res.status(404).json({ success: false, error: 'Job not found' });
+    }
+
     const workingRounds = getWorkingRounds(job);
     
     if (workingRounds.includes(cleanRoundName) || cleanRoundName === 'Selected' || cleanRoundName === 'Eliminated') {
@@ -147,10 +168,10 @@ router.post('/add-round', async (req, res) => {
     }
 
     const newWorkingRounds = [...workingRounds, cleanRoundName];
-    console.log(`[PIPELINE] Updating job ${jobId} with working rounds:`, newWorkingRounds);
-    await updateJob(jobId, { rounds: newWorkingRounds });
+    console.log(`[PIPELINE] Updating job ${job.jobId} with working rounds:`, newWorkingRounds);
+    await updateJob(job.jobId, { rounds: newWorkingRounds });
     
-    const data = await getPipelineData(jobId);
+    const data = await getPipelineData(job.jobId);
     res.json({ success: true, ...data });
   } catch (error) {
     console.error('[PIPELINE] Add round error:', error.message);
@@ -161,7 +182,20 @@ router.post('/add-round', async (req, res) => {
 router.post('/move-candidate', async (req, res) => {
   try {
     const { candidateId, jobId, targetRound } = req.body;
-    console.log(`[PIPELINE] Moving candidate ${candidateId} to ${targetRound}`);
+    if (!candidateId || typeof candidateId !== 'string') {
+      return res.status(400).json({ success: false, error: 'Missing or invalid candidateId' });
+    }
+    if (!targetRound || typeof targetRound !== 'string') {
+      return res.status(400).json({ success: false, error: 'Missing or invalid targetRound' });
+    }
+
+    const verified = await verifyCandidateOwnership(candidateId, jobId, req.user?.id);
+    if (!verified) {
+      return res.status(404).json({ success: false, error: 'Candidate or job not found' });
+    }
+
+    const { candidate, job } = verified;
+    console.log(`[PIPELINE] Moving candidate ${candidate.candidateId} to ${targetRound}`);
     
     const update = { currentRound: targetRound };
     if (targetRound === 'Eliminated') {
@@ -172,9 +206,9 @@ router.post('/move-candidate', async (req, res) => {
       update.status = 'in_pipeline';
     }
     
-    await updateCandidate(candidateId, jobId, update);
+    await updateCandidate(candidate.candidateId, job.jobId, update);
     
-    const data = await getPipelineData(jobId);
+    const data = await getPipelineData(job.jobId);
     res.json({ success: true, ...data });
   } catch (error) {
     console.error('[PIPELINE] Move error:', error.message);

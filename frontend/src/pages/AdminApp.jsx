@@ -1,15 +1,22 @@
 import React, { useState, useRef } from 'react';
-import { uploadCandidates } from '../services/api';
+import { getAiProcessingInfo, uploadCandidates } from '../services/api';
 import { useNavigate } from 'react-router-dom';
-import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Loader2, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Loader2, ArrowRight, ChevronDown, ChevronUp, Info } from 'lucide-react';
 
 const AdminApp = () => {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState({ type: '', message: '', details: null });
   const [skippedOpen, setSkippedOpen] = useState(false);
+  const [aiInfo, setAiInfo] = useState(null);
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+
+  React.useEffect(() => {
+    getAiProcessingInfo()
+      .then(({ data }) => setAiInfo(data))
+      .catch(() => setAiInfo(null));
+  }, []);
 
   const handleFileChange = (e) => {
     const selected = e.target.files[0];
@@ -71,6 +78,13 @@ const AdminApp = () => {
             <div className="text-center mb-10">
               <h2 className="text-2xl font-bold text-text-primary mb-2 tracking-tight uppercase">Import candidates</h2>
               <p className="text-text-secondary text-sm font-medium">Start your recruitment cycle by uploading a candidate sheet.</p>
+            </div>
+
+            <div className="mb-8 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-relaxed text-slate-700" role="note">
+              <Info size={18} className="mt-0.5 shrink-0 text-primary" />
+              <p>
+                Candidate details and uploaded files are stored in the configured AWS account. If you run AI screening, readable resume text and the job description are sent to {aiInfo?.provider || 'the configured external AI provider'}{aiInfo?.models?.length ? ` (${aiInfo.models.join(', ')})` : ''} for scoring. Use synthetic data until your organization approves that processing. AI scores are advisory; recruiters make every hiring decision.
+              </p>
             </div>
             
             <div 

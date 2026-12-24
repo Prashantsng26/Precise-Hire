@@ -1,0 +1,9 @@
+{
+  "datasetType": "synthetic-tool-check-only",
+  "candidates": [
+    { "candidateId": "synthetic-001", "modelScore": 92, "recruiterRank": 1 },
+    { "candidateId": "synthetic-002", "modelScore": 75, "recruiterRank": 2 },
+    { "candidateId": "synthetic-003", "modelScore": 48, "recruiterRank": 3 },
+    { "candidateId": "synthetic-004", "modelScore": 22, "recruiterRank": 4 }
+  ]
+}

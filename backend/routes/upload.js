@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { parseExcel, ExcelRowLimitError } from '../services/excelParser.js';
 import { s3Client } from '../config/awsConfig.js';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
-import { saveCandidates } from '../services/dynamoService.js';
+import { saveCandidates, saveJob } from '../services/dynamoService.js';
 import {
   assertAllowedUpload,
   clampField,
@@ -122,7 +122,13 @@ router.post('/', upload.single('file'), async (req, res) => {
       ContentType: req.file.mimetype
     }));
 
-    // Save to DynamoDB
+    // Save job ownership record and candidates to DynamoDB
+    await saveJob({
+      jobId,
+      ownerId: req.user.id,
+      status: 'uploaded',
+      totalCandidates: validCandidates.length
+    });
     await saveCandidates(validCandidates, jobId);
 
     res.json({

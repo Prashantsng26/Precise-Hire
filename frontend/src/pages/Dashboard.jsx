@@ -1,29 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { getDashboardStats } from '../services/api';
-import { Users, Star, Briefcase, Zap, Plus, ArrowRight, TrendingUp, BarChart2, PieChart as PieChartIcon } from 'lucide-react';
+import { getDashboardStats, exportJobCandidates, deleteJobData } from '../services/api';
+import { Users, Star, Briefcase, Zap, Plus, ArrowRight, TrendingUp, BarChart2, PieChart as PieChartIcon, Download, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/useAuth';
 import { PieChart, Pie, Cell, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend, LabelList } from 'recharts';
-
-const mockHistoricalData = [
-  { name: 'Jan', candidates: 120, avgScore: 65 },
-  { name: 'Feb', candidates: 150, avgScore: 72 },
-  { name: 'Mar', candidates: 180, avgScore: 68 },
-  { name: 'Apr', candidates: 220, avgScore: 75 },
-  { name: 'May', candidates: 280, avgScore: 82 },
-  { name: 'Jun', candidates: 350, avgScore: 85 }
-];
-
-const pipelineData = [
-  { name: 'In Review', value: 45, color: '#9CA3AF' },
-  { name: 'Shortlisted', value: 30, color: '#2563EB' },
-  { name: 'Interviewing', value: 15, color: '#F59E0B' },
-  { name: 'Offered', value: 10, color: '#16A34A' }
-];
 
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [busyJobId, setBusyJobId] = useState('');
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const greetingName = user?.name?.trim() || 'there';
+  const stageColors = ['#2563EB', '#F59E0B', '#7C3AED', '#16A34A', '#64748B', '#DC2626'];
+  const pipelineData = Object.entries(stats?.pipelineCounts || {}).map(([name, value], index) => ({
+    name,
+    value,
+    color: stageColors[index % stageColors.length]
+  }));
+  const largestRecentJob = [...(stats?.recentJobs || [])]
+    .sort((a, b) => (b.totalCandidates || 0) - (a.totalCandidates || 0))[0];
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -32,7 +28,7 @@ const Dashboard = () => {
         if (data.success) {
           setStats(data);
         }
-      } catch (e) {
+      } catch {
         console.error('Failed to fetch stats');
       } finally {
         setLoading(false);
@@ -40,6 +36,43 @@ const Dashboard = () => {
     };
     fetchStats();
   }, []);
+
+  const handleExport = async (job) => {
+    setBusyJobId(job.jobId);
+    try {
+      const { data } = await exportJobCandidates(job.jobId);
+      const url = URL.createObjectURL(new Blob([data], { type: 'text/csv;charset=utf-8' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `precisehire-${job.jobId}-candidates.csv`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      window.alert('Could not export candidates. Please try again.');
+    } finally {
+      setBusyJobId('');
+    }
+  };
+
+  const handleDelete = async (job) => {
+    const confirmed = window.confirm(
+      `Permanently delete “${job.title || 'this job'}”, its ${job.totalCandidates || 0} candidate records, and every uploaded spreadsheet version? This cannot be undone from PreciseHire. Approved backups may retain copies until their retention period ends.`
+    );
+    if (!confirmed) return;
+
+    setBusyJobId(job.jobId);
+    try {
+      await deleteJobData(job.jobId);
+      const { data } = await getDashboardStats();
+      if (data.success) setStats(data);
+    } catch (error) {
+      window.alert(error?.response?.data?.error || 'Could not delete this job. Please try again or contact the operator.');
+    } finally {
+      setBusyJobId('');
+    }
+  };
 
   if (loading) return (
     <div className="flex justify-center items-center h-[calc(100vh-64px)] bg-surface">
@@ -73,7 +106,7 @@ const Dashboard = () => {
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-10">
           <div>
-            <h1 className="text-3xl font-black text-text-primary tracking-tight mb-1">Welcome back, Admin</h1>
+            <h1 className="text-3xl font-black text-text-primary tracking-tight mb-1">Welcome back, {greetingName}</h1>
             <p className="text-text-secondary text-sm font-medium">Here is your hiring activity at a glance.</p>
           </div>
           <button
@@ -148,20 +181,22 @@ const Dashboard = () => {
             <div className="h-[250px] w-full relative">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie
-                    data={pipelineData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={60}
-                    outerRadius={80}
-                    paddingAngle={5}
-                    dataKey="value"
-                    stroke="none"
-                  >
-                    {pipelineData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
+                  {pipelineData.length > 0 && (
+                    <Pie
+                      data={pipelineData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={60}
+                      outerRadius={80}
+                      paddingAngle={5}
+                      dataKey="value"
+                      stroke="none"
+                    >
+                      {pipelineData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  )}
                   <Tooltip 
                     contentStyle={{ borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                     itemStyle={{ fontWeight: 'bold' }}
@@ -172,7 +207,7 @@ const Dashboard = () => {
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none pb-5">
                 <div className="text-center">
                   <p className="text-3xl font-black text-text-primary">{stats.totalCandidates}</p>
-                  <p className="text-[10px] font-black text-text-secondary uppercase tracking-widest mt-1">In Pipeline</p>
+                  <p className="text-[10px] font-black text-text-secondary uppercase tracking-widest mt-1">Candidates</p>
                 </div>
               </div>
             </div>
@@ -225,7 +260,7 @@ const Dashboard = () => {
                   <tr className="text-text-secondary text-[10px] font-bold border-b border-border bg-surface uppercase tracking-wider">
                     <th className="px-8 py-4">Job Details</th>
                     <th className="px-8 py-4 text-center">Candidates</th>
-                    <th className="px-8 py-4 text-right">Action</th>
+                    <th className="px-8 py-4 text-right">Job actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -243,15 +278,39 @@ const Dashboard = () => {
                         </span>
                       </td>
                       <td className="px-8 py-5 text-right">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleExport(job)}
+                            disabled={busyJobId === job.jobId}
+                            aria-label={`Export candidates for ${job.title || 'job'}`}
+                            title="Export candidate data as CSV"
+                            className="p-2 bg-white border border-border rounded-lg text-text-secondary hover:text-primary hover:bg-surface disabled:opacity-50 cursor-pointer"
+                          >
+                            <Download size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(job)}
+                            disabled={busyJobId === job.jobId}
+                            aria-label={`Delete ${job.title || 'job'} and its candidate data`}
+                            title="Permanently delete this job and its candidate data"
+                            className="p-2 bg-white border border-border rounded-lg text-text-secondary hover:text-red-600 hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         <button 
+                          type="button"
                           onClick={() => {
                             localStorage.setItem('precisehire_jobId', job.jobId);
                             navigate('/shortlist');
                           }}
-                          className="px-4 py-2 bg-white border border-border rounded-lg text-[11px] font-bold text-text-primary hover:bg-surface transition-all ml-auto cursor-pointer"
+                          disabled={busyJobId === job.jobId}
+                          className="px-4 py-2 bg-white border border-border rounded-lg text-[11px] font-bold text-text-primary hover:bg-surface transition-all cursor-pointer disabled:opacity-50"
                         >
                           View
                         </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -260,14 +319,14 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* AI Insights Card */}
+          {/* Hiring summary */}
           <div className="lg:col-span-1 bg-white border border-border rounded-xl shadow-saas overflow-hidden transition-all duration-300 hover:shadow-saas-lg hover:scale-[1.01]">
             <div className="px-8 py-5 border-b border-border bg-primary/5">
               <div className="flex items-center gap-2.5">
                 <div className="p-1.5 bg-primary/10 rounded-lg text-primary">
                   <Zap size={16} />
                 </div>
-                <h3 className="text-sm font-bold text-text-primary uppercase tracking-tight">AI insights</h3>
+                <h3 className="text-sm font-bold text-text-primary uppercase tracking-tight">Hiring summary</h3>
               </div>
             </div>
             
@@ -279,15 +338,15 @@ const Dashboard = () => {
                 </p>
               </div>
               <div className="relative pl-6 border-l-2 border-primary/20 hover:border-primary transition-colors">
-                <div className="text-[10px] font-black text-primary uppercase tracking-wider mb-2">Top Hiring Role</div>
+                <div className="text-[10px] font-black text-primary uppercase tracking-wider mb-2">Largest recent job</div>
                 <p className="text-xs text-text-secondary leading-relaxed font-medium">
-                  Most common role: {stats.recentJobs.length > 0 ? (stats.recentJobs.reduce((prev, current) => (prev.totalCandidates > current.totalCandidates) ? prev : current).role || stats.recentJobs[0].title) : "N/A"}.
+                  {largestRecentJob ? `${largestRecentJob.role || largestRecentJob.title}: ${largestRecentJob.totalCandidates || 0} candidates.` : 'No recent jobs yet.'}
                 </p>
               </div>
               <div className="relative pl-6 border-l-2 border-primary/20 hover:border-primary transition-colors">
-                <div className="text-[10px] font-black text-primary uppercase tracking-wider mb-2">Quality Score</div>
+                <div className="text-[10px] font-black text-primary uppercase tracking-wider mb-2">Average resume score</div>
                 <p className="text-xs text-text-secondary leading-relaxed font-medium">
-                  Average score: {stats.avgScore}/100 — {stats.avgScore >= 60 ? "Good" : "Needs Improvement"}
+                  {stats.avgScore}/100 across candidates with a score. This is a model score, not an accuracy measurement.
                 </p>
               </div>
             </div>

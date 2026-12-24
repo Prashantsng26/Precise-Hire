@@ -1,36 +1,23 @@
 import 'dotenv/config';
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { getJobsByOwner, getCandidatesByJob } from './services/dynamoService.js';
 
-const client = new DynamoDBClient({
-  region: 'ap-south-1',
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  }
-});
-const docClient = DynamoDBDocumentClient.from(client);
-
-async function check() {
-  const cTable = 'precisehire_candidates';
-  const jTable = 'precisehire_jobs';
-  
-  try {
-    const cRes = await docClient.send(new ScanCommand({ TableName: cTable }));
-    const jRes = await docClient.send(new ScanCommand({ TableName: jTable }));
-    
-    console.log('--- DATABASE VERIFICATION ---');
-    console.log(`Candidates in ${cTable}: ${cRes.Items.length}`);
-    console.log(`Jobs in ${jTable}: ${jRes.Items.length}`);
-    
-    if (cRes.Items.length > 0) {
-        const scores = cRes.Items.map(c => c.weighted_score).filter(s => s !== undefined);
-        const avg = scores.length > 0 ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : 0;
-        console.log(`Average Score calculated: ${avg}`);
-    }
-  } catch (e) {
-    console.error('Database Error:', e.message);
-  }
+const ownerId = process.env.OWNER_ID;
+if (!ownerId) {
+  console.error('Set OWNER_ID to verify one account. This diagnostic is owner-scoped and prints counts only.');
+  process.exit(1);
 }
 
-check();
+try {
+  const jobs = await getJobsByOwner(ownerId);
+  const candidateCounts = await Promise.all(jobs.map(async (job) => ({
+    jobId: job.jobId,
+    candidates: (await getCandidatesByJob(job.jobId)).length
+  })));
+  console.log('--- OWNER-SCOPED DATABASE VERIFICATION ---');
+  console.log(`Jobs: ${jobs.length}`);
+  console.log(`Candidates: ${candidateCounts.reduce((sum, item) => sum + item.candidates, 0)}`);
+  console.table(candidateCounts);
+} catch (error) {
+  console.error('Database verification failed:', error.message);
+  process.exitCode = 1;
+}

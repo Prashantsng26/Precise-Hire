@@ -1,39 +1,22 @@
 import 'dotenv/config';
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { getCandidatesByJob } from './services/dynamoService.js';
 
-const client = new DynamoDBClient({
-  region: 'ap-south-1',
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  }
-});
-const docClient = DynamoDBDocumentClient.from(client);
-
-async function run() {
-  try {
-    const jobs = await docClient.send(new ScanCommand({ TableName: 'precisehire_jobs' }));
-    const sortedJobs = jobs.Items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    console.log("Last Job:", sortedJobs[0]);
-    
-    if (sortedJobs[0]) {
-      const jobId = sortedJobs[0].jobId;
-      const candidates = await docClient.send(new ScanCommand({
-        TableName: 'precisehire_candidates',
-        FilterExpression: 'jobId = :jobId',
-        ExpressionAttributeValues: { ':jobId': jobId }
-      }));
-      console.log(`Candidates for job ${jobId}:`, candidates.Items.map(c => ({
-        candidateId: c.candidateId,
-        name: c.name,
-        weighted_score: c.weighted_score,
-        status: c.status,
-        justification: c.justification
-      })));
-    }
-  } catch (e) {
-    console.error("Error:", e.message);
-  }
+const jobId = process.env.JOB_ID;
+if (!jobId) {
+  console.error('Set JOB_ID to inspect one job. Candidate names, emails, and resume text are never printed.');
+  process.exit(1);
 }
-run();
+
+try {
+  const candidates = await getCandidatesByJob(jobId);
+  console.log(`Candidates for job ${jobId}: ${candidates.length}`);
+  console.table(candidates.map(({ candidateId, weighted_score, status, scoringStatus }) => ({
+    candidateId,
+    weighted_score: weighted_score ?? 'not scored',
+    status: status || 'unknown',
+    scoringStatus: scoringStatus || 'unknown'
+  })));
+} catch (error) {
+  console.error('Candidate lookup failed:', error.message);
+  process.exitCode = 1;
+}

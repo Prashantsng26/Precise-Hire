@@ -14,6 +14,13 @@ const transporter = nodemailer.createTransport({
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function sendEmail(to, subject, bodyText) {
+  const safeBody = String(bodyText || '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
   const mailOptions = {
     from: `"PreciseHire Recruitment" <${process.env.GMAIL_USER}>`,
     to,
@@ -24,7 +31,7 @@ export async function sendEmail(to, subject, bodyText) {
           <h1 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.025em;">PreciseHire</h1>
         </div>
         <div style="padding: 40px; line-height: 1.6; color: #111827; font-size: 16px;">
-          ${bodyText.replace(/\n/g, '<br>')}
+          ${safeBody.replace(/\n/g, '<br>')}
         </div>
         <div style="background-color: #f9fafb; color: #6b7280; padding: 25px; text-align: center; font-size: 12px; border-top: 1px solid #e5e7eb;">
           <p style="margin: 0 0 8px 0;">This is an automated message from PreciseHire AI Recruitment Platform.</p>

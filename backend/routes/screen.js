@@ -4,6 +4,8 @@ import { fetchResume } from '../services/resumeFetcher.js';
 import { extractText } from '../services/textExtractor.js';
 import { categorizeCandidates, scoreCandidates } from '../services/nvidiaService.js';
 import { tryAcquire, release } from '../utils/screenLock.js';
+import { verifyJobOwnership } from '../middleware/ownership.js';
+import { buildCandidateScreenUpdate } from '../utils/screenResult.js';
 
 const router = express.Router();
 
@@ -15,6 +17,20 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ 
       success: false, 
       error: 'Missing or invalid jobId. A valid string jobId is required.' 
+    });
+  }
+
+  let ownedJob;
+  try {
+    ownedJob = await verifyJobOwnership(jobId, req.user?.id);
+  } catch (error) {
+    console.error('[SCREEN] Could not verify job access:', error.message);
+    return res.status(503).json({ success: false, error: 'Unable to verify job access right now' });
+  }
+  if (!ownedJob) {
+    return res.status(404).json({
+      success: false,
+      error: 'Job not found'
     });
   }
 
@@ -60,7 +76,7 @@ router.post('/', async (req, res) => {
             }
           }
         } catch (e) {
-          console.error(`[SCREEN] Fetch/Extract failed for ${candidate.name}:`, e.message);
+          console.error(`[SCREEN] Fetch/Extract failed for candidateId ${candidate.candidateId}:`, e.message);
         }
       }
     }));
@@ -72,28 +88,19 @@ router.post('/', async (req, res) => {
     // 4. Save results to Dynamo (Parallel)
     console.log('[SCREEN] Stage 3: Saving results to database...');
     await Promise.all(scoredList.map(async (c) => {
-      const updates = {
-        role: c.role,
-        skills_score: c.skills_score,
-        experience_score: c.experience_score,
-        quality_score: c.quality_score,
-        weighted_score: c.weighted_score,
-        matched_skills: c.matched_skills,
-        missing_skills: c.missing_skills,
-        justification: c.justification,
-        rank: c.rank,
-        status: 'shortlisted',
-        scoringStatus: c.scoringStatus
-      };
-      await updateCandidate(c.candidateId, jobId, updates);
+      await updateCandidate(c.candidateId, jobId, buildCandidateScreenUpdate(c));
     }));
 
-    // 6. Save Job Details
+    // 6. Save Job Details (preserve ownerId and createdAt)
     console.log('[SCREEN] Stage 4: Saving job details...');
     await saveJob({
-      jobId,
+      ...ownedJob,
       ...jobDetails,
+      jobId,
+      ownerId: ownedJob.ownerId,
+      createdAt: ownedJob.createdAt,
       weightage,
+      status: 'active',
       totalCandidates: scoredList.length
     });
 
@@ -133,7 +140,11 @@ router.post('/', async (req, res) => {
 
 router.get('/:jobId', async (req, res) => {
   try {
-    const candidates = await getCandidatesByJob(req.params.jobId);
+    const ownedJob = await verifyJobOwnership(req.params.jobId, req.user?.id);
+    if (!ownedJob) {
+      return res.status(404).json({ success: false, error: 'Job not found' });
+    }
+    const candidates = await getCandidatesByJob(ownedJob.jobId);
     candidates.sort((a, b) => (b.weighted_score || 0) - (a.weighted_score || 0));
     res.json({ success: true, candidates });
   } catch (error) {

@@ -14,6 +14,7 @@ import {
   getJob, 
   recordCandidateEmailSent 
 } from '../services/dynamoService.js';
+import { verifyJobOwnership, verifyCandidateOwnership } from '../middleware/ownership.js';
 import { renderSelectionEmail, renderRejectionEmail } from '../utils/emailTemplates.js';
 import {
   isValidKind,
@@ -28,11 +29,60 @@ import {
 const router = express.Router();
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+function respondDryRun(res, queued) {
+  return res.json({
+    success: true,
+    dryRun: true,
+    queued,
+    sent: 0,
+    failed: 0,
+    message: 'Email dry-run is enabled. No messages were sent and candidate stages were not changed.'
+  });
+}
+
+/**
+ * Resolves and authorizes candidate recipients from DynamoDB.
+ * Never trusts browser-supplied email or name fields.
+ */
+async function resolveOwnedEmailCandidates(candidates, details, userId) {
+  if (details?.jobId) {
+    const ownedJob = await verifyJobOwnership(details.jobId, userId);
+    if (!ownedJob) return { notFound: true };
+  }
+
+  const dbCandidates = [];
+  for (const c of candidates) {
+    const verified = await verifyCandidateOwnership(c.candidateId, c.jobId || details?.jobId, userId);
+    if (!verified) {
+      return { notFound: true };
+    }
+    if (details?.jobId && verified.job.jobId !== details.jobId.trim()) {
+      return { notFound: true };
+    }
+    dbCandidates.push(verified.candidate);
+  }
+  return { dbCandidates };
+}
+
+function getSuccessfullySentCandidates(results, candidates) {
+  if (!Number(results?.failed)) return candidates;
+  const failedEmails = new Set(
+    (Array.isArray(results.errors) ? results.errors : [])
+      .map((item) => String(item.candidate || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
+  if (failedEmails.size === 0) return [];
+  return candidates.filter((candidate) => !failedEmails.has(String(candidate.email || '').trim().toLowerCase()));
+}
+
 // Test route to verify SMTP setup
 router.get('/test', async (req, res) => {
   try {
+    if (isDryRun()) {
+      return respondDryRun(res, process.env.GMAIL_USER ? 1 : 0);
+    }
     const testUser = process.env.GMAIL_USER;
-    console.log(`[SMTP TEST] Sending test email to ${testUser}...`);
+    console.log('[SMTP TEST] Sending test email to configured mailbox.');
     const result = await sendEmail(
       testUser, 
       'PreciseHire SMTP Test', 
@@ -55,22 +105,30 @@ router.post('/interview', async (req, res) => {
     if (!Array.isArray(candidates)) {
       return res.json({ success: false, error: 'candidates must be an array', sent: 0, failed: 0 });
     }
-    // Handle empty candidates array gracefully
-    if (candidates.length === 0) {
-      return res.json({ success: true, sent: 0, failed: 0 });
-    }
     // Validate candidates objects
     for (const c of candidates) {
       if (!c || typeof c !== 'object' || !c.candidateId) {
         return res.json({ success: false, error: 'Each candidate must contain a candidateId', sent: 0, failed: 0 });
       }
     }
-    console.log(`[EMAIL] Sending interview invites to ${candidates?.length} candidates...`);
-    const results = await sendInterviewInvites(candidates, details);
-    
-    for (const c of candidates) {
+
+    const resolved = await resolveOwnedEmailCandidates(candidates, details, req.user?.id);
+    if (resolved.notFound) {
+      return res.status(404).json({ success: false, error: 'Candidate or job not found', sent: 0, failed: 0 });
+    }
+    const dbCandidates = resolved.dbCandidates;
+
+    if (isDryRun()) return respondDryRun(res, dbCandidates.length);
+
+    if (dbCandidates.length === 0) {
+      return res.json({ success: true, sent: 0, failed: 0 });
+    }
+
+    console.log(`[EMAIL] Sending interview invites to ${dbCandidates.length} candidates...`);
+    const results = await sendInterviewInvites(dbCandidates, details);
+    for (const c of getSuccessfullySentCandidates(results, dbCandidates)) {
       try {
-        await updateCandidate(c.candidateId, c.jobId || details?.jobId, { status: 'invited', currentRound: 'Interview' });
+        await updateCandidate(c.candidateId, c.jobId, { status: 'invited', currentRound: 'Interview' });
       } catch (updateErr) {
         console.warn(`[EMAIL] Failed to update candidate ${c.candidateId} in DB:`, updateErr.message);
       }
@@ -94,12 +152,20 @@ router.post('/assessment', async (req, res) => {
         return res.json({ success: false, error: 'Each candidate must contain a candidateId', sent: 0, failed: 0 });
       }
     }
-    console.log(`[EMAIL] Sending assessment links to ${candidates?.length} candidates...`);
-    const results = await sendAssessmentLinks(candidates, details);
-    
-    for (const c of candidates) {
+
+    const resolved = await resolveOwnedEmailCandidates(candidates, details, req.user?.id);
+    if (resolved.notFound) {
+      return res.status(404).json({ success: false, error: 'Candidate or job not found', sent: 0, failed: 0 });
+    }
+    const dbCandidates = resolved.dbCandidates;
+
+    if (isDryRun()) return respondDryRun(res, dbCandidates.length);
+
+    console.log(`[EMAIL] Sending assessment links to ${dbCandidates.length} candidates...`);
+    const results = await sendAssessmentLinks(dbCandidates, details);
+    for (const c of getSuccessfullySentCandidates(results, dbCandidates)) {
       try {
-        await updateCandidate(c.candidateId, c.jobId || details?.jobId, { status: 'assessment_sent' });
+        await updateCandidate(c.candidateId, c.jobId, { status: 'assessment_sent' });
       } catch (updateErr) {
         console.warn(`[EMAIL] Failed to update candidate ${c.candidateId} in DB:`, updateErr.message);
       }
@@ -123,12 +189,20 @@ router.post('/offer', async (req, res) => {
         return res.json({ success: false, error: 'Each candidate must contain a candidateId', sent: 0, failed: 0 });
       }
     }
-    console.log(`[EMAIL] Sending offer letters to ${candidates?.length} candidates...`);
-    const results = await sendOfferLetters(candidates, details);
-    
-    for (const c of candidates) {
+
+    const resolved = await resolveOwnedEmailCandidates(candidates, details, req.user?.id);
+    if (resolved.notFound) {
+      return res.status(404).json({ success: false, error: 'Candidate or job not found', sent: 0, failed: 0 });
+    }
+    const dbCandidates = resolved.dbCandidates;
+
+    if (isDryRun()) return respondDryRun(res, dbCandidates.length);
+
+    console.log(`[EMAIL] Sending offer letters to ${dbCandidates.length} candidates...`);
+    const results = await sendOfferLetters(dbCandidates, details);
+    for (const c of getSuccessfullySentCandidates(results, dbCandidates)) {
       try {
-        await updateCandidate(c.candidateId, c.jobId || details?.jobId, { status: 'offered', currentRound: 'Offer' });
+        await updateCandidate(c.candidateId, c.jobId, { status: 'offered', currentRound: 'Offer' });
       } catch (updateErr) {
         console.warn(`[EMAIL] Failed to update candidate ${c.candidateId} in DB:`, updateErr.message);
       }
@@ -152,8 +226,17 @@ router.post('/round-clearance', async (req, res) => {
         return res.json({ success: false, error: 'Each candidate must contain a candidateId', sent: 0, failed: 0 });
       }
     }
-    console.log(`[EMAIL] Sending round clearance to ${candidates?.length} candidates...`);
-    const results = await sendRoundClearance(candidates, details);
+
+    const resolved = await resolveOwnedEmailCandidates(candidates, details, req.user?.id);
+    if (resolved.notFound) {
+      return res.status(404).json({ success: false, error: 'Candidate or job not found', sent: 0, failed: 0 });
+    }
+    const dbCandidates = resolved.dbCandidates;
+
+    if (isDryRun()) return respondDryRun(res, dbCandidates.length);
+
+    console.log(`[EMAIL] Sending round clearance to ${dbCandidates.length} candidates...`);
+    const results = await sendRoundClearance(dbCandidates, details);
     res.json({ success: true, ...results });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -172,8 +255,17 @@ router.post('/rejection', async (req, res) => {
         return res.json({ success: false, error: 'Each candidate must contain a candidateId', sent: 0, failed: 0 });
       }
     }
-    console.log(`[EMAIL] Sending rejection emails to ${candidates?.length} candidates...`);
-    const results = await sendRejectionEmail(candidates, details);
+
+    const resolved = await resolveOwnedEmailCandidates(candidates, details, req.user?.id);
+    if (resolved.notFound) {
+      return res.status(404).json({ success: false, error: 'Candidate or job not found', sent: 0, failed: 0 });
+    }
+    const dbCandidates = resolved.dbCandidates;
+
+    if (isDryRun()) return respondDryRun(res, dbCandidates.length);
+
+    console.log(`[EMAIL] Sending rejection emails to ${dbCandidates.length} candidates...`);
+    const results = await sendRejectionEmail(dbCandidates, details);
     res.json({ success: true, ...results });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -194,10 +286,12 @@ router.post('/bulk/preview', async (req, res) => {
     }
 
     const cleanJobId = jobId.trim();
-    const [candidates, job] = await Promise.all([
-      getCandidatesByJob(cleanJobId),
-      getJob(cleanJobId)
-    ]);
+    const job = await verifyJobOwnership(cleanJobId, req.user?.id);
+    if (!job) {
+      return res.status(404).json({ success: false, error: 'Job not found' });
+    }
+
+    const candidates = await getCandidatesByJob(cleanJobId);
 
     const { toSend, skippedAlreadySent, skippedInvalid } = pickRecipients({
       candidates,
@@ -247,6 +341,16 @@ router.post('/bulk/send', async (req, res) => {
   }
 
   const cleanJobId = jobId.trim();
+  let job;
+  try {
+    job = await verifyJobOwnership(cleanJobId, req.user?.id);
+  } catch (error) {
+    console.error('[BULK EMAIL] Could not verify job access:', error.message);
+    return res.status(503).json({ success: false, error: 'Unable to verify job access right now' });
+  }
+  if (!job) {
+    return res.status(404).json({ success: false, error: 'Job not found' });
+  }
 
   if (!tryAcquireBulkLock(cleanJobId, normKind)) {
     return res.status(409).json({
@@ -256,10 +360,7 @@ router.post('/bulk/send', async (req, res) => {
   }
 
   try {
-    const [candidates, job] = await Promise.all([
-      getCandidatesByJob(cleanJobId),
-      getJob(cleanJobId)
-    ]);
+    const candidates = await getCandidatesByJob(cleanJobId);
 
     const { toSend, skippedAlreadySent, skippedInvalid } = pickRecipients({
       candidates,
@@ -282,7 +383,8 @@ router.post('/bulk/send', async (req, res) => {
         success: true,
         dryRun: true,
         total,
-        sent: toSend.length,
+        queued: toSend.length,
+        sent: 0,
         skippedAlreadySent: skippedAlreadySent.length,
         skippedInvalid: skippedInvalid.length,
         failed: 0,
