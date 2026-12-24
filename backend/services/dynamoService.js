@@ -162,13 +162,17 @@ export async function updateJob(jobId, updates) {
     const expressionAttributeValues = {};
     const expressionAttributeNames = {};
 
-    Object.keys(mergedUpdates).forEach((key, index) => {
-      const attrName = `#attr${index}`;
-      const attrVal = `:val${index}`;
-      updateExpression.push(`${attrName} = ${attrVal}`);
-      expressionAttributeNames[attrName] = key;
-      expressionAttributeValues[attrVal] = mergedUpdates[key];
-    });
+    // DynamoDB expressions cannot reference values that DocumentClient drops
+    // during marshalling. Omit undefined fields before building placeholders.
+    Object.entries(mergedUpdates)
+      .filter(([, value]) => value !== undefined)
+      .forEach(([key, value], index) => {
+        const attrName = `#attr${index}`;
+        const attrVal = `:val${index}`;
+        updateExpression.push(`${attrName} = ${attrVal}`);
+        expressionAttributeNames[attrName] = key;
+        expressionAttributeValues[attrVal] = value;
+      });
 
     await docClient.send(new UpdateCommand({
       TableName: JOBS_TABLE,
@@ -347,13 +351,19 @@ export async function updateCandidate(candidateId, jobId, updates) {
     const expressionAttributeValues = {};
     const expressionAttributeNames = {};
 
-    Object.keys(updates).forEach((key, index) => {
-      const attrName = `#attr${index}`;
-      const attrVal = `:val${index}`;
-      updateExpression.push(`${attrName} = ${attrVal}`);
-      expressionAttributeNames[attrName] = key;
-      expressionAttributeValues[attrVal] = updates[key];
-    });
+    // Screening results can contain optional fields with undefined values.
+    // Filter them first so every expression placeholder has a DynamoDB value.
+    Object.entries(updates)
+      .filter(([, value]) => value !== undefined)
+      .forEach(([key, value], index) => {
+        const attrName = `#attr${index}`;
+        const attrVal = `:val${index}`;
+        updateExpression.push(`${attrName} = ${attrVal}`);
+        expressionAttributeNames[attrName] = key;
+        expressionAttributeValues[attrVal] = value;
+      });
+
+    if (updateExpression.length === 0) return;
 
     await docClient.send(new UpdateCommand({
       TableName: CANDIDATES_TABLE,
